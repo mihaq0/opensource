@@ -1,0 +1,1040 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>BEST — Combat System · redesign</title>
+<style>
+  :root{
+    --bg:#08080C;
+    --panel:#0C0C12;
+    --surface:#111119;
+    --surface-2:#181822;
+    --surface-3:#1F1F2B;
+    --line:#232331;
+    --line-2:#2E2E3E;
+    --txt:#EDEDF3;
+    --txt-2:#A9A9BC;
+    --txt-3:#7C7C90;
+    --accent:#7C5CFF;
+    --accent-hi:#A48CFF;
+    --accent-08:rgba(124,92,255,.08);
+    --accent-14:rgba(124,92,255,.14);
+    --accent-30:rgba(124,92,255,.30);
+    --ok:#3ED598;
+    --warn:#FFB020;
+    --danger:#FF5C6C;
+    --radius:14px;
+    --ease:cubic-bezier(.4,0,.2,1);
+  }
+
+  *{box-sizing:border-box}
+  html,body{height:100%}
+  body{
+    margin:0;
+    background:
+      radial-gradient(900px 500px at 18% -10%, rgba(124,92,255,.10), transparent 60%),
+      radial-gradient(700px 400px at 100% 110%, rgba(62,213,152,.05), transparent 60%),
+      var(--bg);
+    color:var(--txt);
+    font-family:"Inter",-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;
+    font-size:13px;
+    -webkit-font-smoothing:antialiased;
+  }
+  button,input{font:inherit;color:inherit}
+  button{cursor:pointer;background:none;border:0;padding:0}
+  h1,h2,p{margin:0}
+  :focus-visible{outline:2px solid var(--accent);outline-offset:2px;border-radius:8px}
+  .ic{width:16px;height:16px;flex:none}
+
+  /* ---------- stage / window ---------- */
+  .stage{
+    min-height:100dvh;
+    display:grid;
+    place-items:center;
+    padding:20px;
+  }
+  .app{
+    width:min(1080px,100%);
+    height:clamp(560px, calc(100dvh - 32px), 790px);
+    display:grid;
+    grid-template-columns:214px minmax(0,1fr);
+    background:var(--panel);
+    border:1px solid var(--line);
+    border-radius:18px;
+    overflow:hidden;
+    box-shadow:
+      0 0 0 1px rgba(255,255,255,.02) inset,
+      0 40px 80px -32px rgba(0,0,0,.9),
+      0 0 90px -40px rgba(124,92,255,.55);
+  }
+
+  /* ---------- sidebar ---------- */
+  .sidebar{
+    display:flex;
+    flex-direction:column;
+    min-height:0;
+    background:linear-gradient(180deg,#0E0E15,#0A0A10);
+    border-right:1px solid var(--line);
+  }
+  .brand{display:flex;align-items:center;gap:10px;padding:18px 18px 16px}
+  .mark{
+    width:30px;height:30px;border-radius:9px;display:grid;place-items:center;
+    background:linear-gradient(145deg,var(--accent),#5B3BE0);
+    box-shadow:0 6px 16px -6px rgba(124,92,255,.9), 0 0 0 1px rgba(255,255,255,.08) inset;
+    font-weight:800;font-size:14px;letter-spacing:.02em;
+  }
+  .brand-name{font-size:14px;font-weight:750;letter-spacing:.14em}
+  .brand-sub{font-size:10px;color:var(--txt-3);letter-spacing:.06em;margin-top:2px}
+
+  .side-label{
+    padding:6px 20px 8px;
+    font-size:9.5px;font-weight:700;letter-spacing:.14em;text-transform:uppercase;
+    color:var(--txt-3);
+  }
+  .side-nav{display:flex;flex-direction:column;gap:3px;padding:0 12px}
+  .nav-item{
+    position:relative;display:flex;align-items:center;gap:10px;
+    height:38px;padding:0 12px;border-radius:10px;
+    color:var(--txt-2);font-size:12.5px;font-weight:550;letter-spacing:.01em;
+    transition:background .16s var(--ease), color .16s var(--ease);
+  }
+  .nav-item:hover{background:var(--surface);color:var(--txt)}
+  .nav-item[aria-current="page"]{
+    color:#fff;
+    background:linear-gradient(90deg,rgba(124,92,255,.20),rgba(124,92,255,.05));
+    box-shadow:inset 0 0 0 1px rgba(124,92,255,.24);
+  }
+  .nav-item[aria-current="page"]::before{
+    content:"";position:absolute;left:-12px;top:9px;bottom:9px;width:3px;
+    border-radius:0 3px 3px 0;background:var(--accent);
+    box-shadow:0 0 12px rgba(124,92,255,.95);
+  }
+  .nav-item .badge{
+    margin-left:auto;min-width:18px;height:18px;padding:0 5px;border-radius:6px;
+    display:grid;place-items:center;
+    font-size:10px;font-weight:700;font-variant-numeric:tabular-nums;
+    background:var(--accent-14);color:var(--accent-hi);
+    box-shadow:inset 0 0 0 1px rgba(124,92,255,.22);
+  }
+  .nav-item:not([aria-current]) .badge{background:var(--surface-2);color:var(--txt-3);box-shadow:none}
+  .badge:empty{display:none}
+
+  .side-foot{margin-top:auto;padding:12px}
+  .profile{
+    width:100%;display:flex;align-items:center;gap:10px;
+    padding:9px 10px;border-radius:12px;
+    background:var(--surface);border:1px solid var(--line);
+    transition:border-color .16s var(--ease), background .16s var(--ease);
+    text-align:left;
+  }
+  .profile:hover{border-color:var(--line-2);background:var(--surface-2)}
+  .avatar{
+    width:30px;height:30px;border-radius:9px;display:grid;place-items:center;flex:none;
+    font-size:11px;font-weight:750;letter-spacing:.02em;
+    background:linear-gradient(145deg,#8B6BFF,#5A3AD8);color:#fff;
+    box-shadow:inset 0 0 0 1px rgba(255,255,255,.14);
+  }
+  .profile-meta{min-width:0}
+  .profile-name{font-size:12px;font-weight:600;line-height:1.25}
+  .profile-sub{font-size:10.5px;color:var(--txt-3);line-height:1.3;margin-top:2px}
+  .profile .chev{margin-left:auto;color:var(--txt-3);width:14px;height:14px}
+  .build{font-size:10px;color:var(--txt-3);text-align:center;margin-top:10px;letter-spacing:.05em}
+
+  /* ---------- main ---------- */
+  .main{display:flex;flex-direction:column;min-width:0;min-height:0}
+
+  .topbar{
+    display:flex;align-items:center;gap:18px;
+    padding:14px 20px 12px;
+    border-bottom:1px solid var(--line);
+  }
+  .crumb{
+    font-size:9.5px;font-weight:700;letter-spacing:.16em;text-transform:uppercase;
+    color:var(--txt-3);display:flex;align-items:center;gap:6px;
+  }
+  .crumb b{color:var(--accent-hi);font-weight:700}
+  .title-row{display:flex;align-items:center;gap:10px;margin-top:5px}
+  .topbar h1{font-size:19px;font-weight:700;letter-spacing:-.01em;line-height:1.1}
+  .live{
+    display:inline-flex;align-items:center;gap:5px;
+    padding:3px 7px;border-radius:999px;
+    font-size:9.5px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;
+    color:var(--ok);background:rgba(62,213,152,.10);
+    box-shadow:inset 0 0 0 1px rgba(62,213,152,.22);
+  }
+  .live .led{width:5px;height:5px}
+  .subtitle{font-size:11.5px;color:var(--txt-3);margin-top:4px}
+
+  .topbar-actions{margin-left:auto;display:flex;align-items:center;gap:8px}
+  .search{
+    display:flex;align-items:center;gap:8px;width:208px;height:34px;padding:0 8px 0 10px;
+    border-radius:9px;background:var(--surface);border:1px solid var(--line);
+    color:var(--txt-3);transition:border-color .16s var(--ease), box-shadow .16s var(--ease);
+  }
+  .search:focus-within{border-color:var(--accent-30);box-shadow:0 0 0 3px var(--accent-08)}
+  .search input{flex:1;min-width:0;background:none;border:0;outline:none;font-size:12px;color:var(--txt)}
+  .search input::placeholder{color:var(--txt-3)}
+  .kbd{
+    display:inline-grid;place-items:center;min-width:20px;height:19px;padding:0 5px;
+    border-radius:5px;background:var(--surface-2);
+    box-shadow:inset 0 0 0 1px var(--line-2), 0 1px 0 rgba(0,0,0,.4);
+    font-family:ui-monospace,Menlo,Consolas,monospace;
+    font-size:10px;font-weight:600;color:var(--txt-2);letter-spacing:.04em;
+  }
+  .btn{
+    display:inline-flex;align-items:center;gap:7px;height:34px;padding:0 13px;
+    border-radius:9px;background:var(--surface);border:1px solid var(--line-2);
+    font-size:12px;font-weight:600;color:var(--txt);
+    transition:background .16s var(--ease), border-color .16s var(--ease), transform .06s var(--ease);
+  }
+  .btn:hover{background:var(--surface-2);border-color:#3B3B4F}
+  .btn:active{transform:translateY(1px)}
+  .btn .ic{width:14px;height:14px;color:var(--txt-3)}
+
+  /* ---------- content ---------- */
+  .content{
+    flex:1;min-height:0;overflow:auto;
+    padding:14px 18px 18px;
+    display:grid;grid-template-columns:1fr 1fr;gap:12px;align-content:start;
+    scrollbar-width:thin;scrollbar-color:var(--line-2) transparent;
+  }
+  .content::-webkit-scrollbar{width:8px}
+  .content::-webkit-scrollbar-thumb{background:var(--line-2);border-radius:99px;border:2px solid var(--panel)}
+
+  .card{
+    background:linear-gradient(180deg,#16161F,#12121A);
+    border:1px solid var(--line);
+    border-radius:var(--radius);
+    padding:14px 16px 12px;
+    display:flex;flex-direction:column;
+    transition:border-color .2s var(--ease), box-shadow .2s var(--ease);
+    animation:rise .38s var(--ease) both;
+  }
+  .card:nth-child(1){animation-delay:.02s}
+  .card:nth-child(2){animation-delay:.06s}
+  .card:nth-child(3){animation-delay:.10s}
+  .card:nth-child(4){animation-delay:.14s}
+  .card:hover{border-color:var(--line-2)}
+  .card:focus-within{border-color:rgba(124,92,255,.35);box-shadow:0 0 0 3px var(--accent-08)}
+  @keyframes rise{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+
+  .card[data-tone="danger"]:focus-within{border-color:rgba(255,92,108,.4);box-shadow:0 0 0 3px rgba(255,92,108,.08)}
+
+  .card-head{display:flex;align-items:flex-start;gap:10px;padding-bottom:10px;border-bottom:1px solid rgba(255,255,255,.055)}
+  .tile{
+    width:30px;height:30px;border-radius:9px;display:grid;place-items:center;flex:none;
+    background:var(--accent-14);color:var(--accent-hi);
+    box-shadow:inset 0 0 0 1px rgba(124,92,255,.22);
+  }
+  .tile .ic{width:16px;height:16px}
+  .card[data-tone="danger"] .tile{background:rgba(255,92,108,.12);color:#FF8A95;box-shadow:inset 0 0 0 1px rgba(255,92,108,.22)}
+  .card-titles{min-width:0;flex:1}
+  .card-title-row{display:flex;align-items:center;gap:7px}
+  .card-title{font-size:13.5px;font-weight:650;letter-spacing:-.005em;line-height:1.25}
+  .dirty-dot{
+    width:6px;height:6px;border-radius:50%;background:var(--accent);
+    box-shadow:0 0 8px rgba(124,92,255,.9);
+    opacity:0;transform:scale(.4);transition:opacity .16s var(--ease), transform .16s var(--ease);
+  }
+  .card.is-dirty .dirty-dot{opacity:1;transform:none}
+  .card-sub{font-size:11px;color:var(--txt-3);line-height:1.35;margin-top:3px}
+  .card-tools{display:flex;align-items:center;gap:4px;flex:none;margin-top:1px}
+  .icon-btn{
+    width:24px;height:24px;border-radius:7px;display:grid;place-items:center;
+    color:var(--txt-3);transition:background .16s var(--ease), color .16s var(--ease), opacity .16s var(--ease);
+  }
+  .icon-btn:hover{background:var(--surface-2);color:var(--txt)}
+  .icon-btn.reset{opacity:0;pointer-events:none}
+  .card.is-dirty .icon-btn.reset{opacity:1;pointer-events:auto}
+
+  /* switch */
+  .switch{
+    position:relative;width:38px;height:22px;border-radius:999px;flex:none;
+    background:var(--surface-2);border:1px solid var(--line-2);
+    box-shadow:inset 0 1px 2px rgba(0,0,0,.5);
+    transition:background .18s var(--ease), border-color .18s var(--ease), box-shadow .18s var(--ease);
+  }
+  .switch::after{
+    content:"";position:absolute;top:2px;left:2px;width:16px;height:16px;border-radius:50%;
+    background:#8A8AA0;box-shadow:0 1px 3px rgba(0,0,0,.55);
+    transition:transform .18s var(--ease), background .18s var(--ease);
+  }
+  .switch:hover{border-color:#3B3B4F}
+  .switch[aria-checked="true"]{
+    background:linear-gradient(180deg,#8A6BFF,#6E4DF0);
+    border-color:rgba(124,92,255,.9);
+    box-shadow:0 0 0 3px var(--accent-08), 0 4px 12px -4px rgba(124,92,255,.8);
+  }
+  .switch[aria-checked="true"]::after{transform:translateX(16px);background:#fff}
+  .card[data-tone="danger"] .switch[aria-checked="true"]{
+    background:linear-gradient(180deg,#FF7280,#E8455A);
+    border-color:rgba(255,92,108,.9);
+    box-shadow:0 0 0 3px rgba(255,92,108,.10), 0 4px 12px -4px rgba(255,92,108,.8);
+  }
+
+  .card-body{display:flex;flex-direction:column;gap:2px;padding-top:6px;transition:opacity .2s var(--ease), filter .2s var(--ease)}
+  .card[data-enabled="false"] .card-body{opacity:.38;filter:saturate(.45);pointer-events:none}
+  .card[data-enabled="false"] .card-sub{color:var(--txt-3);opacity:.7}
+
+  /* rows */
+  .row{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:33px}
+  .row + .row{border-top:1px solid rgba(255,255,255,.035)}
+  .label{font-size:12px;color:var(--txt-2);line-height:1.3}
+  .label-wrap{display:flex;align-items:center;gap:6px;min-width:0}
+  .help{
+    width:14px;height:14px;border-radius:50%;flex:none;display:grid;place-items:center;
+    font-size:9px;font-weight:800;line-height:1;
+    color:var(--txt-3);background:var(--surface-2);box-shadow:inset 0 0 0 1px var(--line-2);
+    position:relative;transition:color .15s, box-shadow .15s;
+  }
+  .help:hover,.help:focus-visible{color:var(--accent-hi);box-shadow:inset 0 0 0 1px var(--accent-30)}
+  .help::after{
+    content:attr(data-tip);
+    position:absolute;bottom:calc(100% + 9px);left:-8px;width:230px;
+    padding:9px 10px;border-radius:9px;
+    background:#1C1C27;color:var(--txt-2);
+    box-shadow:0 12px 28px rgba(0,0,0,.55), inset 0 0 0 1px var(--line-2);
+    font-size:11px;font-weight:450;line-height:1.45;letter-spacing:0;text-align:left;
+    opacity:0;transform:translateY(3px);pointer-events:none;
+    transition:opacity .15s var(--ease), transform .15s var(--ease);
+    z-index:30;
+  }
+  .help:hover::after,.help:focus-visible::after{opacity:1;transform:none}
+
+  /* checkbox */
+  .cb{
+    appearance:none;-webkit-appearance:none;
+    width:18px;height:18px;flex:none;border-radius:6px;
+    background:var(--surface-2);border:1.5px solid var(--line-2);
+    display:grid;place-items:center;
+    transition:background .14s var(--ease), border-color .14s var(--ease), box-shadow .14s var(--ease);
+  }
+  .cb:hover{border-color:#454559}
+  .cb:checked{
+    --tick:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='%23fff' stroke-width='2.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M3.4 8.6l3.1 3.1 6.1-7'/%3E%3C/svg%3E");
+    background-image:var(--tick),linear-gradient(180deg,#8A6BFF,#6E4DF0);
+    background-size:13px 13px,100% 100%;
+    background-position:center,0 0;
+    background-repeat:no-repeat;
+    border-color:var(--accent);
+    box-shadow:0 0 0 3px var(--accent-08);
+  }
+  .card[data-tone="danger"] .cb:checked{
+    background-image:var(--tick),linear-gradient(180deg,#FF7280,#E8455A);
+    border-color:var(--danger);
+    box-shadow:0 0 0 3px rgba(255,92,108,.10);
+  }
+
+  /* slider field */
+  .field{padding:6px 0 0}
+  .field + .field{border-top:1px solid rgba(255,255,255,.035)}
+  .field-head{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:4px}
+  .val{
+    display:inline-flex;align-items:center;gap:2px;height:24px;padding:0 8px 0 2px;
+    border-radius:7px;background:var(--surface-2);border:1px solid var(--line);
+    transition:border-color .15s var(--ease), background .15s var(--ease);
+  }
+  .val:hover{border-color:var(--line-2)}
+  .num{
+    width:36px;padding:2px 0;border:0;background:none;outline:none;text-align:right;
+    font-family:ui-monospace,"SF Mono",Menlo,Consolas,monospace;
+    font-size:12px;font-weight:650;font-variant-numeric:tabular-nums;color:var(--txt);
+    -moz-appearance:textfield;
+  }
+  .num::-webkit-outer-spin-button,.num::-webkit-inner-spin-button{-webkit-appearance:none;margin:0}
+  .val:focus-within{border-color:var(--accent-30);box-shadow:0 0 0 3px var(--accent-08)}
+  .unit{font-size:10.5px;font-weight:600;color:var(--txt-3);padding-right:1px}
+
+  .range{
+    -webkit-appearance:none;appearance:none;
+    width:100%;height:16px;display:block;margin:1px 0 2px;background:none;
+    --fill:50%;
+  }
+  .range::-webkit-slider-runnable-track{
+    height:4px;border-radius:99px;
+    background:linear-gradient(90deg,var(--accent) 0 var(--fill),#262634 var(--fill) 100%);
+  }
+  .range::-webkit-slider-thumb{
+    -webkit-appearance:none;appearance:none;
+    width:14px;height:14px;margin-top:-5px;border-radius:50%;
+    background:#fff;border:2px solid var(--accent);
+    box-shadow:0 0 0 3px var(--accent-08), 0 2px 6px rgba(0,0,0,.6);
+    transition:box-shadow .15s var(--ease), transform .12s var(--ease);
+  }
+  .range:hover::-webkit-slider-thumb{box-shadow:0 0 0 6px var(--accent-14), 0 2px 6px rgba(0,0,0,.6)}
+  .range:active::-webkit-slider-thumb{transform:scale(1.05)}
+  .range::-moz-range-track{height:4px;border-radius:99px;background:#262634}
+  .range::-moz-range-progress{height:4px;border-radius:99px;background:var(--accent)}
+  .range::-moz-range-thumb{
+    width:12px;height:12px;border-radius:50%;background:#fff;border:2px solid var(--accent);
+    box-shadow:0 0 0 3px var(--accent-08);
+  }
+  .range:focus-visible{outline:2px solid var(--accent);outline-offset:5px;border-radius:10px}
+  .card[data-tone="danger"] .range::-webkit-slider-runnable-track{
+    background:linear-gradient(90deg,var(--danger) 0 var(--fill),#262634 var(--fill) 100%);
+  }
+  .card[data-tone="danger"] .range::-webkit-slider-thumb{border-color:var(--danger);box-shadow:0 0 0 3px rgba(255,92,108,.10)}
+  .card[data-tone="danger"] .range::-moz-range-progress{background:var(--danger)}
+  .card[data-tone="danger"] .range::-moz-range-thumb{border-color:var(--danger)}
+  .scale{display:flex;justify-content:space-between;font-size:10px;color:var(--txt-3);font-variant-numeric:tabular-nums}
+
+  /* keycap */
+  .keycap{
+    min-width:74px;height:26px;padding:0 10px;border-radius:7px;
+    display:inline-flex;align-items:center;justify-content:center;
+    background:var(--surface-2);
+    box-shadow:inset 0 0 0 1px var(--line-2), 0 2px 0 rgba(0,0,0,.45);
+    font-family:ui-monospace,"SF Mono",Menlo,Consolas,monospace;
+    font-size:11px;font-weight:650;letter-spacing:.02em;color:var(--txt);
+    transition:box-shadow .15s var(--ease), color .15s var(--ease), transform .06s var(--ease);
+  }
+  .keycap:hover{box-shadow:inset 0 0 0 1px var(--accent-30), 0 2px 0 rgba(0,0,0,.45);color:#fff}
+  .keycap:active{transform:translateY(1px)}
+  .keycap[data-capturing="true"]{
+    color:var(--accent-hi);
+    box-shadow:inset 0 0 0 1px var(--accent), 0 0 0 3px var(--accent-08);
+    animation:pulse 1.1s ease-in-out infinite;
+  }
+  @keyframes pulse{0%,100%{opacity:1}50%{opacity:.6}}
+
+  /* segmented */
+  .seg{display:inline-flex;gap:2px;padding:2px;border-radius:8px;background:var(--surface-2);box-shadow:inset 0 0 0 1px var(--line)}
+  .seg button{
+    padding:3px 10px;border-radius:6px;
+    font-size:11px;font-weight:600;color:var(--txt-3);
+    transition:background .14s var(--ease), color .14s var(--ease), box-shadow .14s var(--ease);
+  }
+  .seg button:hover{color:var(--txt-2)}
+  .seg button[aria-pressed="true"]{
+    background:var(--accent-14);color:var(--accent-hi);
+    box-shadow:inset 0 0 0 1px var(--accent-30);
+  }
+
+  .warn-note{
+    display:flex;gap:8px;align-items:flex-start;
+    margin-top:10px;padding:8px 10px;border-radius:9px;
+    font-size:10.5px;line-height:1.45;color:#F0C87F;
+    background:rgba(255,176,32,.07);
+    box-shadow:inset 0 0 0 1px rgba(255,176,32,.20);
+  }
+  .warn-note .ic{width:13px;height:13px;margin-top:1px;flex:none}
+
+  /* ---------- status bar ---------- */
+  .statusbar{
+    display:flex;align-items:center;gap:16px;
+    height:38px;padding:0 20px;flex:none;
+    border-top:1px solid var(--line);
+    background:rgba(8,8,12,.55);
+    font-size:11px;color:var(--txt-3);
+  }
+  .status{display:inline-flex;align-items:center;gap:6px;white-space:nowrap}
+  .status b{color:var(--txt-2);font-weight:600}
+  .led{width:6px;height:6px;border-radius:50%;background:var(--ok);box-shadow:0 0 8px rgba(62,213,152,.8);flex:none}
+  .led.warn{background:var(--warn);box-shadow:0 0 8px rgba(255,176,32,.7);animation:blink 2.4s ease-in-out infinite}
+  .led.off{background:var(--txt-3);box-shadow:none}
+  @keyframes blink{0%,100%{opacity:1}50%{opacity:.35}}
+  .status-sep{width:1px;height:14px;background:var(--line-2)}
+  .statusbar .right{margin-left:auto;display:flex;align-items:center;gap:14px}
+  .hint{display:inline-flex;align-items:center;gap:6px;white-space:nowrap}
+  .dirty-count{color:var(--accent-hi);font-weight:600}
+  .dirty-count:empty{display:none}
+
+  @media (max-width:860px){
+    .app{grid-template-columns:1fr;height:auto;min-height:0}
+    .sidebar{flex-direction:row;align-items:center;border-right:0;border-bottom:1px solid var(--line);padding:6px}
+    .brand{padding:8px 10px}
+    .side-label,.brand-sub,.build{display:none}
+    .side-nav{flex-direction:row;overflow:auto;padding:0 4px}
+    .nav-item{height:32px;padding:0 10px}
+    .nav-item[aria-current="page"]::before{display:none}
+    .side-foot{margin:0 6px 0 auto;padding:0}
+    .profile{padding:5px 8px}
+    .profile-meta{display:none}
+    .content{grid-template-columns:1fr;padding:14px}
+    .search{width:auto;flex:1}
+    .topbar{flex-wrap:wrap}
+    .topbar-actions{width:100%;margin-left:0}
+    .statusbar{overflow:auto}
+  }
+  @media (prefers-reduced-motion:reduce){
+    *{animation:none!important;transition:none!important}
+  }
+</style>
+</head>
+<body>
+<div class="stage">
+  <div class="app" role="application" aria-label="BEST — панель настроек">
+
+    <!-- ============ SIDEBAR ============ -->
+    <aside class="sidebar">
+      <div class="brand">
+        <div class="mark">B</div>
+        <div>
+          <div class="brand-name">BEST</div>
+          <div class="brand-sub">nightrun · v2.4</div>
+        </div>
+      </div>
+
+      <div class="side-label">Modules</div>
+      <nav class="side-nav">
+        <a class="nav-item" href="#" aria-current="page">
+          <svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><circle cx="12" cy="12" r="6.5"/><path d="M12 2v3.2M12 18.8V22M2 12h3.2M18.8 12H22"/><circle cx="12" cy="12" r="1.4" fill="currentColor" stroke="none"/></svg>
+          Combat <span class="badge" id="badge-combat"></span>
+        </a>
+        <a class="nav-item" href="#">
+          <svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M2.2 12S6 5.8 12 5.8 21.8 12 21.8 12 18 18.2 12 18.2 2.2 12 2.2 12Z"/><circle cx="12" cy="12" r="2.6"/></svg>
+          Visuals
+        </a>
+        <a class="nav-item" href="#">
+          <svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><path d="M4 7h10M18 7h2M4 17h2M10 17h10"/><circle cx="16" cy="7" r="2"/><circle cx="8" cy="17" r="2"/></svg>
+          Misc
+        </a>
+        <a class="nav-item" href="#">
+          <svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="m12 3 8 4.5v9L12 21l-8-4.5v-9L12 3Z"/><path d="m4 7.5 8 4.5 8-4.5M12 12v9"/></svg>
+          Config
+        </a>
+      </nav>
+
+      <div class="side-foot">
+        <button class="profile" type="button">
+          <div class="avatar">BU</div>
+          <div class="profile-meta">
+            <div class="profile-name">Best User</div>
+            <div class="profile-sub">default.best</div>
+          </div>
+          <svg class="chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg>
+        </button>
+        <div class="build">build 241118 · loaded</div>
+      </div>
+    </aside>
+
+    <!-- ============ MAIN ============ -->
+    <div class="main">
+
+      <header class="topbar">
+        <div>
+          <div class="crumb">Combat <span>/</span> <b>Aim</b></div>
+          <div class="title-row">
+            <h1>Combat System</h1>
+            <span class="live"><span class="led"></span>Live</span>
+          </div>
+          <div class="subtitle">Изменения применяются сразу · профиль default.best</div>
+        </div>
+
+        <div class="topbar-actions">
+          <label class="search">
+            <svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="11" cy="11" r="6.5"/><path d="m16 16 4.5 4.5"/></svg>
+            <input id="q" type="search" placeholder="Поиск настроек" aria-label="Поиск настроек">
+            <span class="kbd">CTRL K</span>
+          </label>
+          <button class="btn" id="resetAll" type="button">
+            <svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3.5 12a8.5 8.5 0 1 0 2.6-6.1"/><path d="M3.5 4.5V10H9"/></svg>
+            Reset defaults
+          </button>
+        </div>
+      </header>
+
+      <div class="content" id="content">
+
+        <!-- Aimbot -->
+        <section class="card" data-card="Aimbot" data-enabled="true" data-tone="accent">
+          <div class="card-head">
+            <div class="tile">
+              <svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><circle cx="12" cy="12" r="6.5"/><path d="M12 2v3.2M12 18.8V22M2 12h3.2M18.8 12H22"/><circle cx="12" cy="12" r="1.4" fill="currentColor" stroke="none"/></svg>
+            </div>
+            <div class="card-titles">
+              <div class="card-title-row"><h2 class="card-title">Aimbot</h2><span class="dirty-dot" title="Есть изменения"></span></div>
+              <p class="card-sub">Плавное наведение по видимой цели</p>
+            </div>
+            <div class="card-tools">
+              <button class="icon-btn reset" type="button" title="Сбросить блок" aria-label="Сбросить блок Aimbot">
+                <svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3.5 12a8.5 8.5 0 1 0 2.6-6.1"/><path d="M3.5 4.5V10H9"/></svg>
+              </button>
+              <button class="switch" type="button" role="switch" aria-checked="true" aria-label="Aimbot — включен"></button>
+            </div>
+          </div>
+
+          <div class="card-body">
+            <div class="row">
+              <span class="label">Activation key</span>
+              <button class="keycap" type="button" data-value="Mouse 5" data-capturing="false">Mouse 5</button>
+            </div>
+
+            <div class="row" data-keywords="visible check видимость проверка">
+              <div class="label-wrap">
+                <label class="label" for="a-visible">Visible check</label>
+                <button class="help" type="button" data-tip="Цель берётся только когда её модель видна в кадре — наведение не срабатывает за укрытием." aria-label="Что такое Visible check">?</button>
+              </div>
+              <input class="cb" id="a-visible" type="checkbox" checked>
+            </div>
+
+<div class="field" data-keywords="fov field of view угол обзора радиус">ass="field">
+              <div class="field-head">
+                <div class="label-wrap">
+                  <label class="label" for="a-fov">Field of view</label>
+                  <button class="help" type="button" data-tip="Радиус поиска цели в градусах. 6° — аккуратно и незаметно, 15°+ — агрессивно." aria-label="Что такое Field of view">?</button>
+                </div>
+                <span class="val"><input class="num" id="a-fov" type="number" min="1" max="30" step="1" value="6"><span class="unit">°</span></span>
+              </div>
+              <input class="range" type="range" min="1" max="30" step="1" value="6" aria-label="Field of view">
+              <div class="scale"><span>1°</span><span>30°</span></div>
+            </div>
+
+<div class="field" data-keywords="smooth smoothness плавность">ass="field">
+              <div class="field-head">
+                <label class="label" for="a-smooth">Smoothness</label>
+                <span class="val"><input class="num" id="a-smooth" type="number" min="1" max="20" step="0.1" value="6.0"></span>
+              </div>
+              <input class="range" type="range" min="1" max="20" step="0.1" value="6" aria-label="Smoothness">
+              <div class="scale"><span>1.0</span><span>20.0</span></div>
+            </div>
+
+<div class="field" data-keywords="distance distance max дистанция">ass="field">
+              <div class="field-head">
+                <label class="label" for="a-dist">Maximum distance</label>
+                <span class="val"><input class="num" id="a-dist" type="number" min="0" max="500" step="5" value="250"><span class="unit">m</span></span>
+              </div>
+              <input class="range" type="range" min="0" max="500" step="5" value="250" aria-label="Maximum distance">
+              <div class="scale"><span>0 m</span><span>500 m</span></div>
+            </div>
+          </div>
+        </section>
+
+        <!-- Silent Aim -->
+        <section class="card" data-card="Silent Aim" data-enabled="true" data-tone="accent">
+          <div class="card-head">
+            <div class="tile">
+              <svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M2.2 12S6 5.8 12 5.8c1.7 0 3.2.5 4.6 1.2M21.8 12S18 18.2 12 18.2c-1.7 0-3.2-.5-4.6-1.2"/><path d="m4 4 16 16"/></svg>
+            </div>
+            <div class="card-titles">
+              <div class="card-title-row"><h2 class="card-title">Silent Aim</h2><span class="dirty-dot" title="Есть изменения"></span></div>
+              <p class="card-sub">Попадание без поворота камеры</p>
+            </div>
+            <div class="card-tools">
+              <button class="icon-btn reset" type="button" title="Сбросить блок" aria-label="Сбросить блок Silent Aim">
+                <svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3.5 12a8.5 8.5 0 1 0 2.6-6.1"/><path d="M3.5 4.5V10H9"/></svg>
+              </button>
+              <button class="switch" type="button" role="switch" aria-checked="true" aria-label="Silent Aim — включен"></button>
+            </div>
+          </div>
+
+          <div class="card-body">
+            <div class="row" data-keywords="ignore dead targets мёртвые">
+              <label class="label" for="s-dead">Ignore dead targets</label>
+              <input class="cb" id="s-dead" type="checkbox" checked>
+            </div>
+            <div class="row" data-keywords="automatic fire автоогонь">
+              <label class="label" for="s-auto">Automatic fire</label>
+              <input class="cb" id="s-auto" type="checkbox">
+            </div>
+
+<div class="field" data-keywords="fov field of view угол обзора">ass="field">
+              <div class="field-head">
+                <label class="label" for="s-fov">Field of view</label>
+                <span class="val"><input class="num" id="s-fov" type="number" min="1" max="30" step="1" value="8"><span class="unit">°</span></span>
+              </div>
+              <input class="range" type="range" min="1" max="30" step="1" value="8" aria-label="Silent Aim field of view">
+              <div class="scale"><span>1°</span><span>30°</span></div>
+            </div>
+
+<div class="field" data-keywords="hit chance hitchance хитшанс шанс">ass="field">
+              <div class="field-head">
+                <div class="label-wrap">
+                  <label class="label" for="s-hit">Hit chance</label>
+                  <button class="help" type="button" data-tip="Вероятность, с которой выстрел считается попаданием. Ниже 100% выглядит естественнее, но часть пуль уйдёт в молоко." aria-label="Что такое Hit chance">?</button>
+                </div>
+                <span class="val"><input class="num" id="s-hit" type="number" min="0" max="100" step="1" value="75"><span class="unit">%</span></span>
+              </div>
+              <input class="range" type="range" min="0" max="100" step="1" value="75" aria-label="Hit chance">
+              <div class="scale"><span>0%</span><span>100%</span></div>
+            </div>
+          </div>
+        </section>
+
+        <!-- Triggerbot -->
+        <section class="card" data-card="Triggerbot" data-enabled="false" data-tone="accent">
+          <div class="card-head">
+            <div class="tile">
+              <svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M13.2 2 5 13.4h5.4L9.8 22 18.6 10.4h-5.5L13.2 2Z"/></svg>
+            </div>
+            <div class="card-titles">
+              <div class="card-title-row"><h2 class="card-title">Triggerbot</h2><span class="dirty-dot" title="Есть изменения"></span></div>
+              <p class="card-sub">Автовыстрел, когда прицел на цели</p>
+            </div>
+            <div class="card-tools">
+              <button class="icon-btn reset" type="button" title="Сбросить блок" aria-label="Сбросить блок Triggerbot">
+                <svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3.5 12a8.5 8.5 0 1 0 2.6-6.1"/><path d="M3.5 4.5V10H9"/></svg>
+              </button>
+              <button class="switch" type="button" role="switch" aria-checked="false" aria-label="Triggerbot — выключен"></button>
+            </div>
+          </div>
+
+          <div class="card-body">
+<div class="field" data-keywords="delay shot задержка">ass="field">
+              <div class="field-head">
+                <div class="label-wrap">
+                  <label class="label" for="t-delay">Shot delay</label>
+                  <button class="help" type="button" data-tip="Задержка между появлением цели в прицеле и выстрелом. Меньше 40 мс — риск детекта." aria-label="Что такое Shot delay">?</button>
+                </div>
+                <span class="val"><input class="num" id="t-delay" type="number" min="0" max="500" step="5" value="60"><span class="unit">ms</span></span>
+              </div>
+              <input class="range" type="range" min="0" max="500" step="5" value="60" aria-label="Shot delay">
+              <div class="scale"><span>0 ms</span><span>500 ms</span></div>
+            </div>
+
+            <div class="row">
+              <span class="label">Activation key</span>
+              <button class="keycap" type="button" data-value="ALT" data-capturing="false">ALT</button>
+            </div>
+
+            <div class="row">
+              <span class="label" id="t-zone-label">Target zone</span>
+              <div class="seg" role="group" aria-labelledby="t-zone-label">
+                <button type="button" aria-pressed="false">Body</button>
+                <button type="button" aria-pressed="true">Head</button>
+              </div>
+            </div>
+
+            <div class="row" data-keywords="scope require прицел">
+              <label class="label" for="t-scope">Require scope</label>
+              <input class="cb" id="t-scope" type="checkbox" checked>
+            </div>
+          </div>
+        </section>
+
+        <!-- Magic Bullet -->
+        <section class="card" data-card="Magic Bullet" data-enabled="false" data-tone="danger">
+          <div class="card-head">
+            <div class="tile">
+              <svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3.5 13.8 8l4.4 1.8-4.4 1.8L12 16l-1.8-4.4L5.8 9.8 10.2 8 12 3.5Z"/><path d="m18.4 15.6.9 2.1 2.1.9-2.1.9-.9 2.1-.9-2.1-2.1-.9 2.1-.9.9-2.1Z"/></svg>
+            </div>
+            <div class="card-titles">
+              <div class="card-title-row"><h2 class="card-title">Magic Bullet</h2><span class="dirty-dot" title="Есть изменения"></span></div>
+              <p class="card-sub">Пуля игнорирует препятствия</p>
+            </div>
+            <div class="card-tools">
+              <button class="icon-btn reset" type="button" title="Сбросить блок" aria-label="Сбросить блок Magic Bullet">
+                <svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3.5 12a8.5 8.5 0 1 0 2.6-6.1"/><path d="M3.5 4.5V10H9"/></svg>
+              </button>
+              <button class="switch" type="button" role="switch" aria-checked="false" aria-label="Magic Bullet — выключен"></button>
+            </div>
+          </div>
+
+          <div class="card-body">
+            <div class="row" data-keywords="through walls стены">
+              <div class="label-wrap">
+                <label class="label" for="m-walls">Through walls</label>
+                <button class="help" type="button" data-tip="Выстрел валиден, даже если между вами и целью есть геометрия." aria-label="Что такое Through walls">?</button>
+              </div>
+              <input class="cb" id="m-walls" type="checkbox" checked>
+            </div>
+            <div class="row" data-keywords="hit all targets все цели">
+              <label class="label" for="m-all">Hit all targets</label>
+              <input class="cb" id="m-all" type="checkbox">
+            </div>
+
+<div class="field" data-keywords="damage урон">ass="field">
+              <div class="field-head">
+                <label class="label" for="m-dmg">Damage scale</label>
+                <span class="val"><input class="num" id="m-dmg" type="number" min="10" max="100" step="1" value="100"><span class="unit">%</span></span>
+              </div>
+              <input class="range" type="range" min="10" max="100" step="1" value="100" aria-label="Damage scale">
+              <div class="scale"><span>10%</span><span>100%</span></div>
+            </div>
+          </div>
+
+          <div class="warn-note">
+            <svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3.5 2.8 20h18.4L12 3.5Z"/><path d="M12 9.5v4.2M12 16.6v.2"/></svg>
+            <span>Опасный блок: применяется без подтверждения. Включайте, только понимая последствия.</span>
+          </div>
+        </section>
+
+        <div id="empty" style="display:none;grid-column:1/-1;padding:40px 0;text-align:center;color:var(--txt-3);font-size:12px">
+          Ничего не найдено — попробуйте другой запрос.
+        </div>
+      </div>
+
+      <!-- ============ STATUS BAR ============ -->
+      <footer class="statusbar">
+        <span class="status"><span class="led"></span><b>System ready</b></span>
+        <span class="status-sep"></span>
+        <span class="status"><span class="led warn"></span>Waiting for game</span>
+        <span class="status-sep"></span>
+        <span class="status"><span class="dirty-count" id="dirtyCount"></span></span>
+        <div class="right">
+          <span class="hint"><span class="kbd">INSERT</span>меню</span>
+          <span class="hint"><span class="kbd">F9</span>panic</span>
+          <span class="hint"><span class="kbd">F10</span>выход</span>
+        </div>
+      </footer>
+    </div>
+  </div>
+</div>
+
+<script>
+(function () {
+  "use strict";
+
+  const $  = (s, r = document) => r.querySelector(s);
+  const $$ = (s, r = document) => Array.from(r.querySelectorAll(s));
+  const cards = $$(".card");
+
+  /* ---------- slider fill ---------- */
+  function paintFill(range) {
+    const min = parseFloat(range.min || "0");
+    const max = parseFloat(range.max || "100");
+    const v = parseFloat(range.value);
+    const pct = max > min ? ((v - min) / (max - min)) * 100 : 0;
+    range.style.setProperty("--fill", pct.toFixed(2) + "%");
+  }
+
+  function decimalsOf(step) {
+    const s = String(step || "1");
+    return s.indexOf(".") >= 0 ? s.split(".")[1].length : 0;
+  }
+
+  function formatNum(input) {
+    const d = decimalsOf(input.step || "1");
+    const v = parseFloat(input.value);
+    if (isNaN(v)) return;
+    input.value = d > 0 ? v.toFixed(d) : String(Math.round(v));
+  }
+
+  /* pair each range with the number input inside the same .field */
+  function pairField(field) {
+    const range = $(".range", field);
+    const num = $(".num", field);
+    if (!range || !num) return;
+
+    const syncFromRange = () => {
+      const d = decimalsOf(range.step || "1");
+      num.value = d > 0 ? parseFloat(range.value).toFixed(d) : range.value;
+      paintFill(range);
+    };
+    const syncFromNum = () => {
+      let v = parseFloat(num.value);
+      if (isNaN(v)) return;
+      v = Math.min(parseFloat(num.max), Math.max(parseFloat(num.min), v));
+      range.value = String(v);
+      paintFill(range);
+    };
+
+    range.addEventListener("input", syncFromRange);
+    range.addEventListener("input", () => markDirty(range.closest(".card")));
+
+    num.addEventListener("input", () => { syncFromNum(); markDirty(num.closest(".card")); });
+    num.addEventListener("blur", () => {
+      const v = parseFloat(num.value);
+      if (!isNaN(v)) {
+        num.value = String(Math.min(parseFloat(num.max), Math.max(parseFloat(num.min), v)));
+      }
+      if (num.value === "") num.value = range.value;
+      formatNum(num);
+      syncFromNum();
+    });
+    num.addEventListener("keydown", (e) => {
+      if (e.key === "Enter") num.blur();
+      if (e.key === "ArrowUp" || e.key === "ArrowDown") {
+        e.preventDefault();
+        const step = parseFloat(num.step || "1");
+        const cur = parseFloat(num.value) || 0;
+        num.value = String(cur + (e.key === "ArrowUp" ? step : -step));
+        syncFromNum();
+        markDirty(num.closest(".card"));
+      }
+    });
+
+    paintFill(range);
+    syncFromRange();
+  }
+
+  $$(".field").forEach(pairField);
+
+  /* ---------- master switches ---------- */
+  function setSwitch(sw, on) {
+    sw.setAttribute("aria-checked", on ? "true" : "false");
+    const label = (sw.getAttribute("aria-label") || "").replace(/—.*$/, "").trim();
+    if (label) sw.setAttribute("aria-label", label + " — " + (on ? "включен" : "выключен"));
+    const card = sw.closest(".card");
+    if (card && sw.closest(".card-head")) {
+      card.dataset.enabled = on ? "true" : "false";
+    }
+  }
+
+  $$(".switch").forEach((sw) => {
+    sw.addEventListener("click", () => {
+      const on = sw.getAttribute("aria-checked") !== "true";
+      setSwitch(sw, on);
+      markDirty(sw.closest(".card"));
+    });
+  });
+
+  /* ---------- segmented controls ---------- */
+  $$(".seg").forEach((seg) => {
+    seg.addEventListener("click", (e) => {
+      const btn = e.target.closest("button");
+      if (!btn) return;
+      $$("button", seg).forEach((b) => b.setAttribute("aria-pressed", b === btn ? "true" : "false"));
+      markDirty(seg.closest(".card"));
+    });
+  });
+
+  /* ---------- checkboxes ---------- */
+  $$(".cb").forEach((cb) => {
+    cb.addEventListener("change", () => markDirty(cb.closest(".card")));
+  });
+
+  /* ---------- key binding ---------- */
+  let capturing = null;
+
+  $$(".keycap").forEach((k) => {
+    k.addEventListener("click", () => {
+      if (capturing) restoreKeycap(capturing);
+      capturing = k;
+      k.dataset.capturing = "true";
+      k.textContent = "Нажмите…";
+      k.focus();
+    });
+  });
+
+  function restoreKeycap(k) {
+    k.textContent = k.dataset.value;
+    k.dataset.capturing = "false";
+  }
+
+  function keyName(e) {
+    const map = {
+      " ": "SPACE", Control: "CTRL", Alt: "ALT", Shift: "SHIFT", Meta: "WIN",
+      Escape: "ESC", Enter: "ENTER", Tab: "TAB", Backspace: "BACK", Delete: "DEL",
+      ArrowUp: "UP", ArrowDown: "DOWN", ArrowLeft: "LEFT", ArrowRight: "RIGHT",
+      CapsLock: "CAPS", PageUp: "PGUP", PageDown: "PGDN", Insert: "INSERT"
+    };
+    if (map[e.key]) return map[e.key];
+    if (e.key.length === 1) return e.key.toUpperCase();
+    return e.key.toUpperCase();
+  }
+
+  document.addEventListener("mousedown", (e) => {
+    if (capturing && !e.target.closest(".keycap")) {
+      restoreKeycap(capturing);
+      capturing = null;
+    }
+  });
+
+  document.addEventListener("keydown", (e) => {
+    if (capturing) {
+      e.preventDefault();
+      e.stopPropagation();
+      if (e.key === "Escape") { restoreKeycap(capturing); capturing = null; return; }
+      const name = keyName(e);
+      capturing.dataset.value = name;
+      capturing.textContent = name;
+      capturing.dataset.capturing = "false";
+      markDirty(capturing.closest(".card"));
+      capturing = null;
+      return;
+    }
+    const q = $("#q");
+    if ((e.key === "/" || ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "k"))) {
+      e.preventDefault();
+      q.focus();
+      q.select();
+    }
+    if (e.key === "Escape" && document.activeElement === q) {
+      q.value = "";
+      q.dispatchEvent(new Event("input"));
+      q.blur();
+    }
+  });
+
+  /* ---------- dirty state ---------- */
+  function markDirty(card) {
+    if (!card) return;
+    card.classList.add("is-dirty");
+    updateCounters();
+  }
+
+  function plural(n, one, few, many) {
+    const n10 = n % 10, n100 = n % 100;
+    if (n10 === 1 && n100 !== 11) return one;
+    if (n10 >= 2 && n10 <= 4 && (n100 < 12 || n100 > 14)) return few;
+    return many;
+  }
+
+  function updateCounters() {
+    const n = cards.filter((c) => c.classList.contains("is-dirty")).length;
+    const dc = $("#dirtyCount");
+    if (dc) dc.textContent = n ? n + " " + plural(n, "блок изменён", "блока изменено", "блоков изменено") : "";
+    const badge = $("#badge-combat");
+    if (badge) badge.textContent = n ? String(n) : "";
+  }
+
+  /* ---------- reset ---------- */
+  const snapshots = new WeakMap();
+
+  function snapshot(card) {
+    const items = [];
+    $$(".range, .num, .cb, .switch, .keycap, .seg button", card).forEach((el) => {
+      if (el.classList.contains("range") || el.classList.contains("num")) items.push({ el, kind: "val", v: el.value });
+      else if (el.classList.contains("cb")) items.push({ el, kind: "chk", v: el.checked });
+      else if (el.classList.contains("switch")) items.push({ el, kind: "sw", v: el.getAttribute("aria-checked") === "true" });
+      else if (el.classList.contains("keycap")) items.push({ el, kind: "key", v: el.dataset.value });
+      else items.push({ el, kind: "seg", v: el.getAttribute("aria-pressed") === "true" });
+    });
+    return items;
+  }
+
+  function restore(card) {
+    (snapshots.get(card) || []).forEach((it) => {
+      if (it.kind === "val") it.el.value = it.v;
+      if (it.kind === "chk") it.el.checked = it.v;
+      if (it.kind === "sw") setSwitch(it.el, it.v);
+      if (it.kind === "key") { it.el.dataset.value = it.v; it.el.textContent = it.v; it.el.dataset.capturing = "false"; }
+      if (it.kind === "seg") it.el.setAttribute("aria-pressed", it.v ? "true" : "false");
+    });
+    $$(".field", card).forEach((f) => {
+      const r = $(".range", f), n = $(".num", f);
+      if (r) paintFill(r);
+      if (n) formatNum(n);
+    });
+    card.classList.remove("is-dirty");
+    updateCounters();
+  }
+
+  cards.forEach((card) => {
+    snapshots.set(card, snapshot(card));
+    const btn = $(".icon-btn.reset", card);
+    if (btn) btn.addEventListener("click", () => restore(card));
+  });
+
+  const resetAll = $("#resetAll");
+  if (resetAll) resetAll.addEventListener("click", () => cards.forEach(restore));
+
+  /* ---------- search ---------- */
+  const q = $("#q");
+  function filter() {
+    const term = q.value.trim().toLowerCase();
+    let anyCard = false;
+    cards.forEach((card) => {
+      let shown = 0;
+      $$(".row, .field", card).forEach((el) => {
+        const hay = (el.textContent + " " + (el.dataset.keywords || "")).toLowerCase();
+        const hit = !term || hay.includes(term);
+        el.style.display = hit ? "" : "none";
+        if (hit) shown++;
+      });
+      const visible = !term || shown > 0;
+      card.style.display = visible ? "" : "none";
+      if (visible) anyCard = true;
+    });
+    const empty = $("#empty");
+    if (empty) empty.style.display = anyCard ? "none" : "block";
+  }
+  if (q) q.addEventListener("input", filter);
+
+  updateCounters();
+})();
+</script>
+</body>
+</html>
